@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Population Data Analysis | G. Bala Shirish</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fc;color:#17233d}
+header{background:#142b52;color:white;padding:25px 7%}
+header h1{margin:0 0 8px}
+header p{margin:0;color:#cbd8ed}
+main{max-width:1150px;margin:28px auto;padding:0 18px}
+.controls,.card{background:white;padding:20px;border-radius:13px;
+box-shadow:0 3px 14px #17233d0c;margin-bottom:20px}
+.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+select{padding:10px;border:1px solid #ccd5e2;border-radius:7px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.stat{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 14px #17233d0c}
+.stat small{color:#68778e}
+.stat h2{color:#2463bd;margin:12px 0 0}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.card h3{margin-top:0}
+canvas{max-height:290px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e7ebf2}
+th{background:#edf3fc}
+footer{text-align:center;color:#68778e;padding:25px}
+</style>
+</head>
+<body>
+<header>
+<h1>Population Data Analysis Dashboard</h1>
+<p>Python-based demographic analysis and visualization</p>
+<p>Project by: G. Bala Shirish</p>
+</header>
+
+<main>
+<section class="controls">
+<label for="country">Select country:</label>
+<select id="country">
+<option value="all">All Countries</option>
+<option value="India">India</option>
+<option value="China">China</option>
+<option value="USA">USA</option>
+<option value="Japan">Japan</option>
+<option value="Brazil">Brazil</option>
+</select>
+</section>
+
+<section class="stats">
+<div class="stat"><small>Total population (sample)</small><h2 id="total">--</h2></div>
+<div class="stat"><small>Countries analysed</small><h2 id="count">5</h2></div>
+<div class="stat"><small>Average life expectancy</small><h2 id="life">--</h2></div>
+<div class="stat"><small>Average fertility rate</small><h2 id="fertility">--</h2></div>
+</section>
+
+<section class="charts" style="margin-top:20px">
+<div class="card">
+<h3>Population by country</h3>
+<canvas id="populationChart"></canvas>
+</div>
+<div class="card">
+<h3>Population growth trend</h3>
+<canvas id="growthChart"></canvas>
+</div>
+<div class="card">
+<h3>Population density</h3>
+<canvas id="densityChart"></canvas>
+</div>
+<div class="card">
+<h3>Life expectancy comparison</h3>
+<canvas id="lifeChart"></canvas>
+</div>
+</section>
+
+<section class="card" style="margin-top:20px">
+<h3>Country demographic information</h3>
+<table>
+<thead><tr>
+<th>Country</th><th>Population (millions)</th>
+<th>Density (people/km²)</th><th>Life expectancy</th><th>Fertility</th>
+</tr></thead>
+<tbody id="dataTable"></tbody>
+</table>
+</section>
+</main>
+
+<footer>
+Population Data Analysis Project | Python & Data Visualization
+</footer>
+
+<script>
+// Illustrative sample values, not live official statistics.
+const data=[
+{country:"India",population:1428,density:481,life:67.7,fertility:2.0},
+{country:"China",population:1410,density:150,life:78.2,fertility:1.2},
+{country:"USA",population:335,density:36,life:77.5,fertility:1.6},
+{country:"Japan",population:124,density:338,life:84.1,fertility:1.3},
+{country:"Brazil",population:216,density:25,life:75.8,fertility:1.6}
+];
+
+const growth={
+India:[1180,1230,1300,1380,1428],
+China:[1340,1360,1390,1410,1410],
+USA:[309,318,326,331,335],
+Japan:[128,127,126,125,124],
+Brazil:[195,201,207,213,216]
+};
+
+let charts=[];
+function createChart(id,type,labels,values,label,color){
+const c=new Chart(document.getElementById(id),{
+type,
+data:{labels,datasets:[{label,data:values,
+backgroundColor:color,borderColor:color,
+borderWidth:2,tension:.35,fill:type==="line"}]},
+options:{responsive:true,maintainAspectRatio:true,
+plugins:{legend:{display:type!=="bar"}},
+scales:type==="doughnut"?{}:{y:{beginAtZero:true}}}
+});
+charts.push(c);
+}
+
+function update(){
+charts.forEach(c=>c.destroy());charts=[];
+const selected=document.getElementById("country").value;
+const rows=selected==="all"?data:data.filter(x=>x.country===selected);
+const total=rows.reduce((s,x)=>s+x.population,0);
+const avg=(key)=>rows.reduce((s,x)=>s+x[key],0)/rows.length;
+document.getElementById("total").textContent=total.toLocaleString()+" M";
+document.getElementById("count").textContent=rows.length;
+document.getElementById("life").textContent=avg("life").toFixed(1)+" years";
+document.getElementById("fertility").textContent=avg("fertility").toFixed(2);
+
+const names=rows.map(x=>x.country);
+createChart("populationChart","bar",names,
+rows.map(x=>x.population),"Population (millions)","#3478d4");
+
+const growthRows=selected==="all"?Object.keys(growth):[selected];
+const growthValues=growthRows.map(country=>
+growth[country].reduce((a,b)=>a+b,0)/growth[country].length);
+createChart("growthChart","line",
+growthRows.map(x=>x+" (average)"),growthValues,
+"Average population (millions)","#16a085");
+
+createChart("densityChart","bar",names,
+rows.map(x=>x.density),"Density","#e39b38");
+
+createChart("lifeChart","bar",names,
+rows.map(x=>x.life),"Life expectancy (years)","#8b69c9");
+
+document.getElementById("dataTable").innerHTML=rows.map(x=>
+`<tr><td>${x.country}</td><td>${x.population}</td>
+<td>${x.density}</td><td>${x.life}</td><td>${x.fertility}</td></tr>`
+).join("");
+}
+document.getElementById("country").addEventListener("change",update);
+update();
+</script>
+</body>
+</html>
